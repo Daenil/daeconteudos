@@ -1,7 +1,7 @@
 ﻿{
-    "version":  "1.5.0",
-    "build":  14,
+    "version":  "1.5.1",
+    "build":  15,
     "apk":  "DaeCortes.apk",
     "minBuild":  8,
-    "notes":  "Copiar e colar clipes, selecionar antes/depois da agulha, correções na exportação e opções de resolução e qualidade."
+    "notes":  "Exportar com mídias offline: avisa quais faltam e deixa Exportar mesmo assim (imagem Mídia offline no lugar)."
 }
