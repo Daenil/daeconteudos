@@ -1,7 +1,7 @@
 ﻿{
-    "version":  "1.4.4",
-    "build":  13,
+    "version":  "1.5.0",
+    "build":  14,
     "apk":  "DaeCortes.apk",
     "minBuild":  8,
-    "notes":  "Corrige acentos quebrados nos botões."
+    "notes":  "Copiar e colar clipes, selecionar antes/depois da agulha, correções na exportação e opções de resolução e qualidade."
 }
