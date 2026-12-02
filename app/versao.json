@@ -1,7 +1,7 @@
 ﻿{
-    "version":  "1.7.0",
-    "build":  19,
+    "version":  "1.7.1",
+    "build":  20,
     "apk":  "DaeCortes.apk",
     "minBuild":  8,
-    "notes":  "Cargos e permissões estilo Discord (nenhum, um ou vários cargos por pessoa; criar, editar e excluir cargos); velocidade por keyframes no áudio da timeline; zoom nos keyframes (Ctrl+rolagem)."
+    "notes":  "Cargos e permissões estilo Discord (nenhum, um ou vários cargos por pessoa; criar, editar e excluir cargos; ID do Discord dentro de cada cargo); editor com áudio em velocidades altas e zoom nos keyframes (Ctrl+rolagem)."
 }
