@@ -1,7 +1,7 @@
 ﻿{
-    "version":  "1.6.0",
-    "build":  16,
+    "version":  "1.7.0",
+    "build":  19,
     "apk":  "DaeCortes.apk",
     "minBuild":  8,
-    "notes":  "Velocidade dos clipes (0,1x a 16x, com keyframes e a chave do tom), exportar com mídias offline e correções."
+    "notes":  "Cargos e permissões estilo Discord (nenhum, um ou vários cargos por pessoa; criar, editar e excluir cargos); velocidade por keyframes no áudio da timeline; zoom nos keyframes (Ctrl+rolagem)."
 }
