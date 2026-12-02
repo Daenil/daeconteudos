@@ -1,7 +1,7 @@
 ﻿{
-    "version":  "1.6.0",
-    "build":  16,
+    "version":  "1.6.1",
+    "build":  17,
     "apk":  "DaeCortes.apk",
     "minBuild":  8,
-    "notes":  "Velocidade dos clipes (0,1x a 16x, com keyframes e a chave do tom), exportar com mídias offline e correções."
+    "notes":  "Admin pode duplicar um corte como item de teste (no modal de editar)."
 }
