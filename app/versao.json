@@ -1,7 +1,7 @@
 ﻿{
-    "version":  "1.6.2",
-    "build":  18,
+    "version":  "1.6.0",
+    "build":  16,
     "apk":  "DaeCortes.apk",
     "minBuild":  8,
-    "notes":  "Velocidade até 50x, o clipe acompanha os keyframes de velocidade e correção do vídeo a 16x."
+    "notes":  "Velocidade dos clipes (0,1x a 16x, com keyframes e a chave do tom), exportar com mídias offline e correções."
 }
