@@ -1,7 +1,7 @@
 ﻿{
-    "version":  "1.7.2",
-    "build":  21,
+    "version":  "1.7.4",
+    "build":  23,
     "apk":  "DaeCortes.apk",
     "minBuild":  8,
-    "notes":  "Seletor de cor livre nos cargos; estatísticas do perfil corrigidas; ID do Discord dentro de cada cargo; cargos e permissões estilo Discord."
+    "notes":  "Corrige a exportação: clipes seguidos na mesma faixa com escala ou recorte diferentes saíam deformados, com bordas pretas. Cor do cargo em seletor livre."
 }
