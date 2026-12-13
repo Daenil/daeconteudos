@@ -1,7 +1,7 @@
 ﻿{
-    "version":  "1.8.4",
-    "build":  28,
+    "version":  "1.8.5",
+    "build":  29,
     "apk":  "DaeCortes.apk",
     "minBuild":  8,
-    "notes":  "Artes: quem pediu ou um admin troca o artista e o status a qualquer momento. Perfil: estatísticas próprias para artistas."
+    "notes":  "Mensagens de avisos: arraste os campos pelo ícone ≡ e escolha a cor da borda de cada mensagem. Quem criou o pedido de arte (ou um admin) também pode enviar artes e previews na tela de editar."
 }
