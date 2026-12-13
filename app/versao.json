@@ -1,7 +1,7 @@
 ﻿{
-    "version":  "1.7.4",
-    "build":  23,
+    "version":  "1.8.2",
+    "build":  26,
     "apk":  "DaeCortes.apk",
     "minBuild":  8,
-    "notes":  "Corrige a exportação: clipes seguidos na mesma faixa com escala ou recorte diferentes saíam deformados, com bordas pretas. Cor do cargo em seletor livre."
+    "notes":  "Editor: o aviso agora aparece em cima (e o de clipes apagados saiu), a onda do áudio não muda ao cortar e texto com efeito não fica mais de ponta cabeça."
 }
