@@ -1,7 +1,7 @@
 ﻿{
-    "version":  "1.8.3",
-    "build":  27,
+    "version":  "1.8.4",
+    "build":  28,
     "apk":  "DaeCortes.apk",
     "minBuild":  8,
-    "notes":  "Nova página de Artes, observações do corte no player, replay no fim do vídeo e correções no editor (texto de ponta cabeça, ondas de áudio e posição dos avisos)."
+    "notes":  "Artes: quem pediu ou um admin troca o artista e o status a qualquer momento. Perfil: estatísticas próprias para artistas."
 }
