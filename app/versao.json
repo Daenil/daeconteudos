@@ -1,7 +1,8 @@
 ﻿{
-    "version":  "1.8.5",
-    "build":  29,
-    "apk":  "DaeCortes.apk",
-    "minBuild":  8,
-    "notes":  "Mensagens de avisos: arraste os campos pelo ícone ≡ e escolha a cor da borda de cada mensagem. Quem criou o pedido de arte (ou um admin) também pode enviar artes e previews na tela de editar."
+    "version": "1.8.8",
+    "build": 32,
+    "apk": "DaeCortes.apk",
+    "minBuild": 32,
+    "notes": "Novo endereço do servidor. Pode ser preciso entrar de novo.",
+    "apiUrl": "https://script.google.com/macros/s/AKfycbwNpS8_6P1IJDoRVyBlm7KwTordVNp-mlETTabEcJAFkTBNeSSG6oFUmgkf-xtN3gfi/exec"
 }
