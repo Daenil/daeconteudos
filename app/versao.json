@@ -1,7 +1,7 @@
 ﻿{
-    "version":  "1.8.2",
-    "build":  26,
+    "version":  "1.8.3",
+    "build":  27,
     "apk":  "DaeCortes.apk",
     "minBuild":  8,
-    "notes":  "Editor: o aviso agora aparece em cima (e o de clipes apagados saiu), a onda do áudio não muda ao cortar e texto com efeito não fica mais de ponta cabeça."
+    "notes":  "Nova página de Artes, observações do corte no player, replay no fim do vídeo e correções no editor (texto de ponta cabeça, ondas de áudio e posição dos avisos)."
 }
