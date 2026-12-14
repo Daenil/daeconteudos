@@ -1,8 +1,8 @@
 ﻿{
-    "version":  "1.8.12",
-    "build":  36,
+    "version":  "1.8.13",
+    "build":  37,
     "apk":  "DaeCortes.apk",
     "minBuild":  32,
-    "notes":  "Arquivar artes aprovadas; Arquivados fechado ate abrir; referencias de outros pedidos; admin cria pedido com status e artes; aviso de envio em andamento.",
+    "notes":  "Arquivar artes aprovadas; Arquivados fechado ate abrir; referencias de outros pedidos; admin cria pedido com status e artes.",
     "apiUrl":  "https://script.google.com/macros/s/AKfycbwNpS8_6P1IJDoRVyBlm7KwTordVNp-mlETTabEcJAFkTBNeSSG6oFUmgkf-xtN3gfi/exec"
 }
