@@ -1,8 +1,8 @@
 ﻿{
-    "version":  "1.8.15",
-    "build":  39,
+    "version":  "1.8.17",
+    "build":  41,
     "apk":  "DaeCortes.apk",
     "minBuild":  32,
-    "notes":  "Tags novas salvam mesmo sem apertar virgula; admin edita o pedido de arte completo; arquivar artes aprovadas; referencias de outros pedidos.",
+    "notes":  "Novo seletor de referencias, com as usadas da ultima vez. Capa dos pedidos com ate 4 referencias.",
     "apiUrl":  "https://script.google.com/macros/s/AKfycbwNpS8_6P1IJDoRVyBlm7KwTordVNp-mlETTabEcJAFkTBNeSSG6oFUmgkf-xtN3gfi/exec"
 }
