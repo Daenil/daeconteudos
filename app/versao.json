@@ -1,8 +1,8 @@
 ﻿{
-    "version": "1.8.8",
-    "build": 32,
-    "apk": "DaeCortes.apk",
-    "minBuild": 32,
-    "notes": "Novo endereço do servidor. Pode ser preciso entrar de novo.",
-    "apiUrl": "https://script.google.com/macros/s/AKfycbwNpS8_6P1IJDoRVyBlm7KwTordVNp-mlETTabEcJAFkTBNeSSG6oFUmgkf-xtN3gfi/exec"
+    "version":  "1.8.9",
+    "build":  33,
+    "apk":  "DaeCortes.apk",
+    "minBuild":  32,
+    "notes":  "Secao Arquivados nos cortes e botao Duplicar como teste ao lado de Excluir pedido.",
+    "apiUrl":  "https://script.google.com/macros/s/AKfycbwNpS8_6P1IJDoRVyBlm7KwTordVNp-mlETTabEcJAFkTBNeSSG6oFUmgkf-xtN3gfi/exec"
 }
