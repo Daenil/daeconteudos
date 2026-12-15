@@ -1,8 +1,8 @@
 ﻿{
-    "version":  "1.8.17",
-    "build":  41,
+    "version":  "1.8.19",
+    "build":  43,
     "apk":  "DaeCortes.apk",
     "minBuild":  32,
-    "notes":  "Novo seletor de referencias, com as usadas da ultima vez. Capa dos pedidos com ate 4 referencias.",
+    "notes":  "Novo seletor de referencias, com as usadas da ultima vez. Referencias na capa em todas as abas quando nao ha arte. Indicador de carregamento nas imagens em tela cheia.",
     "apiUrl":  "https://script.google.com/macros/s/AKfycbwNpS8_6P1IJDoRVyBlm7KwTordVNp-mlETTabEcJAFkTBNeSSG6oFUmgkf-xtN3gfi/exec"
 }
