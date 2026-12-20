@@ -1,8 +1,8 @@
 ﻿{
-    "version":  "1.8.22",
-    "build":  47,
+    "version":  "1.8.25",
+    "build":  50,
     "apk":  "DaeCortes.apk",
     "minBuild":  32,
-    "notes":  "Corrige textos animados saindo com fundo preto na exportacao; transicoes e efeitos corrigidos; baixa sozinho as midias do Drive.",
+    "notes":  "Nova fonte Lilian (normal e negrito) nos textos. Exportação em etapas que não falha por excesso de camadas.",
     "apiUrl":  "https://script.google.com/macros/s/AKfycbwNpS8_6P1IJDoRVyBlm7KwTordVNp-mlETTabEcJAFkTBNeSSG6oFUmgkf-xtN3gfi/exec"
 }
