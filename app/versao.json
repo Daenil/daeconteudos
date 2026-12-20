@@ -1,8 +1,8 @@
 ﻿{
-    "version":  "1.8.25",
-    "build":  50,
+    "version":  "1.8.26",
+    "build":  51,
     "apk":  "DaeCortes.apk",
     "minBuild":  32,
-    "notes":  "Nova fonte Lilian (normal e negrito) nos textos. Exportação em etapas que não falha por excesso de camadas.",
+    "notes":  "",
     "apiUrl":  "https://script.google.com/macros/s/AKfycbwNpS8_6P1IJDoRVyBlm7KwTordVNp-mlETTabEcJAFkTBNeSSG6oFUmgkf-xtN3gfi/exec"
 }

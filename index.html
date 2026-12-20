@@ -2127,6 +2127,15 @@
   .dm-part textarea.dm-in { display: block; width: 100%; margin: 0; padding: 2px 5px; min-height: 0; border: 0; border-radius: 5px; background: transparent; box-shadow: none; color: inherit; font: inherit; line-height: inherit; resize: none; overflow: hidden; }
   .dm-v { border-bottom: 1px dotted #8b90e8; cursor: help; }
   .dm-mn { color: #c9cdfb; background: rgba(88,101,242,.3); border-radius: 3px; padding: 0 3px; }
+  .dm-mn.bad { color: #f5c26b; background: rgba(245,166,35,.2); }
+  .dm-pop { max-height: 210px; overflow-y: auto; border-top: 1px solid var(--border-strong); background: #2b2d31; padding: 4px; white-space: normal; }
+  .dm-pop button, .dm-pop button:hover { display: flex; width: 100%; align-items: center; gap: 8px; text-align: left; padding: 6px 8px; border-radius: 6px; border: 0; background: transparent; color: var(--text); font-size: 13px; font-weight: 600; box-shadow: none; }
+  .dm-pop button.on { background: rgba(88,101,242,.35); }
+  .dm-pop .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--rc, #99aab5); }
+  .dm-pop small { margin-left: auto; padding-left: 8px; color: var(--text-faint); font-weight: 500; font-size: 11px; text-align: right; }
+  .dm-pop small.warn { color: #f3c47a; }
+  .dm-pop .none { padding: 8px; color: var(--text-faint); font-size: 12px; }
+  .dm-vbar button.mark, .dm-vbar button.mark:hover { background: #5865f2; color: #fff; border-color: #5865f2; }
   .dm-nobody, .dm-ph { color: #80848e; font-weight: 500; }
   .dm-ph i { font-size: 11px; }
   .dm-off { opacity: .45; text-decoration: line-through; }
@@ -11814,19 +11823,23 @@ function dmDraftFor_(d) {
     enabled: c.enabled !== false,
     title: c.title !== undefined ? c.title : d.title,
     description: c.description !== undefined ? c.description : d.description,
-    text: c.text !== undefined ? c.text : d.text,
+    text: dmFreshNames_(c.text !== undefined ? c.text : d.text),
     fields: JSON.parse(JSON.stringify(Array.isArray(c.fields) ? c.fields : (d.fields || []))),
-    roles: Array.isArray(c.roles) ? c.roles.slice() : d.defaultRoles.slice(),
-    person: c.person !== undefined ? !!c.person : !!d.person,
     color: c.color || dmDefColor_(d)
   };
   return dmDraft_[d.key];
 }
 function dmDefColor_(d) { return d.defaultColor || DM_COLORS_[d.key] || '#6469e0'; }
-function dmRolesDiffer_(d, x) { return x.roles.slice().sort().join(',') !== d.defaultRoles.slice().sort().join(','); }
+// nomes dentro das marcações ({@c:id|Nome}) acompanham o nome de hoje do cargo / da pessoa
+function dmFreshNames_(t) {
+  return String(t || '').replace(/\{@(c|u):([^{}|]+)\|([^{}]*)\}/g, function (all, k, id, nm) {
+    const cur = k === 'c' ? rolesList_().find(function (r) { return r.id === id; }) : (dmData_.mentionUsers || []).find(function (u) { return u.id === id; });
+    return cur ? '{@' + k + ':' + id + '|' + String(cur.name).replace(/[{}|]/g, '') + '}' : all;
+  });
+}
 function dmModified_(d) {
   const x = dmDraft_[d.key];
-  return !x.enabled || x.title !== d.title || x.description !== d.description || x.text !== d.text || JSON.stringify(x.fields) !== JSON.stringify(d.fields || []) || x.person !== !!d.person || x.color !== dmDefColor_(d) || dmRolesDiffer_(d, x);
+  return !x.enabled || x.title !== d.title || x.description !== d.description || x.text !== d.text || JSON.stringify(x.fields) !== JSON.stringify(d.fields || []) || x.color !== dmDefColor_(d);
 }
 function dmDirty_() { markModalDirty_(document.getElementById('discordMsgModal')); }
 
@@ -11857,21 +11870,29 @@ function dmBack_() { dmPart_ = ''; document.querySelector('#discordMsgModal .dm-
 
 // ----- como o Discord mostra -----
 function dmSampleVars_(d) { const o = {}; d.vars.forEach(function (v) { o[v.name] = v.sample; }); return o; }
-function dmMentionList_(d, x) {
-  const out = [];
-  if (x.person && d.personLabel) out.push('@' + d.personLabel.replace(/^o |^a /, ''));
-  rolesList_().forEach(function (r) { if (x.roles.indexOf(r.id) !== -1) out.push('@' + r.name); });
-  return out;
+const DM_TOK_RE_ = /\{@(?:c|u):[^{}|]+\|[^{}]*\}|\{@pessoa\}/g;
+// como uma marcação aparece: nome de hoje, e o problema (se houver) que impede de marcar de verdade
+function dmTokenInfo_(d, tok) {
+  if (tok === '{@pessoa}') return d.personLabel ? { name: d.personLabel.replace(/^o |^a /, '') + ' envolvido', bad: '', color: '' } : { name: 'Pessoa envolvida', bad: 'este aviso não tem uma pessoa envolvida', color: '' };
+  const m = tok.match(/^\{@(c|u):([^{}|]+)\|([^{}]*)\}$/);
+  if (!m) return { name: tok, bad: '', color: '' };
+  if (m[1] === 'c') {
+    const r = rolesList_().find(function (x) { return x.id === m[2]; });
+    if (!r) return { name: m[3], bad: 'este cargo não existe mais', color: '' };
+    return { name: r.name, bad: r.discordId ? '' : 'cargo sem ID do Discord (preencha em "Cargos e permissões")', color: r.color };
+  }
+  const u = (dmData_.mentionUsers || []).find(function (x) { return x.id === m[2]; });
+  return u ? { name: u.name, bad: '', color: '' } : { name: m[3], bad: 'pessoa sem ID do Discord no perfil', color: '' };
 }
-function dmShow_(d, x, tpl, withMentions) {
+function dmShow_(d, x, tpl) {
   const vars = dmSampleVars_(d);
-  return String(tpl || '').split(/(\{[a-zA-Z0-9_]+\})/).map(function (piece) {
+  return String(tpl || '').split(/(\{@(?:c|u):[^{}|]+\|[^{}]*\}|\{@pessoa\}|\{[a-zA-Z0-9_]+\})/).map(function (piece) {
+    if (piece.indexOf('{@') === 0) {
+      const i = dmTokenInfo_(d, piece);
+      return '<span class="dm-mn' + (i.bad ? ' bad' : '') + '"' + (i.bad ? ' title="' + escapeAttr(i.bad) + '"' : '') + '>@' + escapeHtml(i.name) + '</span>';
+    }
     const m = piece.match(/^\{([a-zA-Z0-9_]+)\}$/);
     if (!m) return escapeHtml(piece);
-    if (withMentions && m[1] === 'mencoes') {
-      const l = dmMentionList_(d, x);
-      return l.length ? l.map(function (n) { return '<span class="dm-mn">' + escapeHtml(n) + '</span>'; }).join(' ') : '<span class="dm-nobody">(ninguém)</span>';
-    }
     if (!Object.prototype.hasOwnProperty.call(vars, m[1])) return escapeHtml(piece);
     return '<span class="dm-v" title="{' + m[1] + '}">' + escapeHtml(vars[m[1]]) + '</span>';
   }).join('').replace(/\*\*([\s\S]+?)\*\*/g, '<b>$1</b>').replace(/`([^`]+)`/g, '<code>$1</code>');
@@ -11888,31 +11909,32 @@ function dmPartView_(d, x, k) {
   if (kind === 'title') return v.trim() ? dmShow_(d, x, v) : '<span class="dm-ph">' + dmShow_(d, x, d.title) + ' <i>(vazio: usa o título padrão)</i></span>';
   if (kind === 'description') return v.trim() ? dmShow_(d, x, v) : '<span class="dm-ph">+ Adicionar descrição</span>';
   if (kind === 'text') {
-    if (!v.trim()) return '<span class="dm-ph">+ Texto fora do quadro (é nele que vão as marcações)</span>';
-    const notSent = /\{mencoes\}/.test(v) && !dmMentionList_(d, x).length;
-    return '<span' + (notSent ? ' class="dm-off"' : '') + '>' + dmShow_(d, x, v, true) + '</span>' + (notSent ? '<span class="dm-why">Este texto não é enviado: não há ninguém para marcar.</span>' : '');
+    if (!v.trim()) return '<span class="dm-ph">+ Texto fora do quadro (é nele que vão as marcações: digite @)</span>';
+    const toks = v.match(DM_TOK_RE_) || [];
+    const notSent = toks.length > 0 && !toks.some(function (t) { return t === '{@pessoa}' ? !!d.personLabel : !dmTokenInfo_(d, t).bad; });
+    return '<span' + (notSent ? ' class="dm-off"' : '') + '>' + dmShow_(d, x, v) + '</span>' + (notSent ? '<span class="dm-why">Este texto não é enviado: ninguém marcado tem como ser marcado (veja os avisos abaixo).</span>' : '');
   }
   return v.trim() ? dmShow_(d, x, v) : '<span class="dm-ph">' + (kind === 'name' ? 'Nome do campo' : 'Valor do campo') + '</span>';
 }
 function dmPartHtml_(d, x, k) {
   const kind = dmKind_(k);
   if (dmPart_ !== k) return '<div class="dm-part ' + dmCls_(k) + '" data-k="' + k + '" tabindex="0" role="button" title="Toque para editar">' + dmPartView_(d, x, k) + '</div>';
-  const vars = d.vars.concat(kind === 'text' ? [{ name: 'mencoes', label: 'Marcações' }] : []);
+  const vars = d.vars;
   const ph = { title: 'Título', description: 'Descrição', text: 'Texto fora do quadro', name: 'Nome do campo', value: 'Valor do campo' }[kind];
   return '<div class="dm-part editing ' + dmCls_(k) + '" data-k="' + k + '">' +
-    '<textarea class="dm-in" rows="1" maxlength="' + DM_MAX_[kind] + '" placeholder="' + ph + '" aria-label="' + ph + '">' + escapeHtml(dmGet_(x, k)) + '</textarea>' +
+    '<textarea class="dm-in" rows="1"' + (kind === 'text' ? '' : ' maxlength="' + DM_MAX_[kind] + '"') + ' placeholder="' + ph + '" aria-label="' + ph + '">' + escapeHtml(kind === 'text' ? dmToShown_(d, dmGet_(x, k)) : dmGet_(x, k)) + '</textarea>' +
     dmVarBar_(d, kind, vars) + '</div>';
 }
 // primeiro as variáveis que este aviso já usa no padrão; as demais ficam em "mais…"
 function dmVarBar_(d, kind, vars) {
   const base = [d.title, d.description, d.text].concat((d.fields || []).map(function (f) { return f.name + ' ' + f.value; })).join(' ');
-  const usual = function (v) { return v.name === 'mencoes' || base.indexOf('{' + v.name + '}') !== -1; };
+  const usual = function (v) { return base.indexOf('{' + v.name + '}') !== -1; };
   const chip = function (v, extra) {
     const label = v.name === 'tipoMaiusculo' ? 'Corte ou roteiro (maiúscula)' : v.label;
     return '<button type="button" class="' + (extra || '') + '" title="{' + v.name + '}" onclick="dmIns_(\'' + v.name + '\')">' + escapeHtml(label) + '</button>';
   };
   const rest = vars.filter(function (v) { return !usual(v); });
-  return '<div class="dm-vbar" onmousedown="event.preventDefault()"><span>Inserir:</span>' + vars.filter(usual).map(function (v) { return chip(v); }).join('') +
+  return '<div class="dm-vbar" onmousedown="event.preventDefault()">' + (kind === 'text' ? '<button type="button" class="mark" onclick="dmAt_()" title="Marcar um cargo ou uma pessoa (ou digite @)">@ Marcar</button>' : '') + '<span>Inserir:</span>' + vars.filter(usual).map(function (v) { return chip(v); }).join('') +
     rest.map(function (v) { return chip(v, 'extra'); }).join('') +
     (rest.length ? '<button type="button" class="more" onclick="this.parentNode.classList.toggle(\'all\')">mais…</button>' : '') + '</div>';
 }
@@ -11920,6 +11942,7 @@ function dmAutoSize_(el) { el.style.height = 'auto'; el.style.height = el.scroll
 function dmPaintPart_(k) {
   const el = document.querySelector('#dmEdit .dm-part[data-k="' + k + '"]');
   if (!el) return;
+  dmPop_ = null;
   el.outerHTML = dmPartHtml_(dmDef_(dmSel_), dmDraft_[dmSel_], k);
   dmEmptyMarks_();
 }
@@ -11955,11 +11978,89 @@ function dmEmptyMarks_() {
     if (f) el.classList.toggle('dm-blank', !(fill(f.name) && fill(f.value)) && !el.querySelector('.editing'));
   });
 }
+// ----- marcar com @: lista de cargos e pessoas (como no Discord) -----
+let dmPop_ = null; // { start, items, sel } enquanto a lista está aberta
+const dmFold_ = function (t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+function dmPopItems_(d, q) {
+  const clean = function (n) { return String(n).replace(/[{}|]/g, ''); };
+  const out = [];
+  if (d.personLabel) out.push({ tok: '{@pessoa}', name: d.personLabel.replace(/^o |^a /, '').replace(/^./, function (c) { return c.toUpperCase(); }) + ' envolvido', sub: 'quem participa do aviso', color: '#6469e0' });
+  rolesList_().forEach(function (r) { out.push({ tok: '{@c:' + r.id + '|' + clean(r.name) + '}', name: r.name, sub: r.discordId ? 'cargo' : 'cargo · sem ID do Discord', warn: !r.discordId, color: r.color }); });
+  (dmData_.mentionUsers || []).forEach(function (u) { out.push({ tok: '{@u:' + u.id + '|' + clean(u.name) + '}', name: u.name, sub: 'pessoa', color: '#99aab5' }); });
+  const seen = {};
+  out.forEach(function (i) { const k = dmFold_(i.name); seen[k] = (seen[k] || 0) + 1; });
+  out.forEach(function (i) { i.show = '@' + i.name + (seen[dmFold_(i.name)] > 1 && i.tok.indexOf('{@u:') === 0 ? ' (pessoa)' : ''); });
+  const f = dmFold_(q);
+  return f ? out.filter(function (i) { return dmFold_(i.name).indexOf(f) !== -1; }) : out;
+}
+// o campo mostra "@Nome" (como no Discord); por baixo o texto guarda a marcação {@c:id|Nome}
+function dmShownTable_(d, stored) {
+  const all = dmPopItems_(d, ''), have = {};
+  all.forEach(function (i) { have[i.tok] = 1; });
+  (String(stored || '').match(DM_TOK_RE_) || []).forEach(function (t) {
+    if (have[t]) return; have[t] = 1; // cargo/pessoa que não existe mais: continua no texto, com o nome que tinha
+    const m = t.match(/\|([^{}]*)\}$/);
+    all.push({ tok: t, show: t === '{@pessoa}' ? '@Pessoa envolvida' : '@' + (m ? m[1] : 'removido') });
+  });
+  return all;
+}
+function dmToShown_(d, stored) {
+  const by = {};
+  dmShownTable_(d, stored).forEach(function (i) { by[i.tok] = i.show; });
+  return String(stored || '').replace(DM_TOK_RE_, function (t) { return by[t] || t; });
+}
+function dmFromShown_(d, shown, stored) {
+  const tab = dmShownTable_(d, stored).sort(function (a, b) { return b.show.length - a.show.length; });
+  if (!tab.length) return shown;
+  const re = new RegExp('(' + tab.map(function (i) { return i.show.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }).join('|') + ')(?![\\p{L}\\p{N}_])', 'gu');
+  const by = {};
+  tab.forEach(function (i) { by[i.show] = i.tok; });
+  return String(shown || '').replace(re, function (all) { return by[all] || all; });
+}
+function dmPopClose_() { const el = document.querySelector('#dmEdit .dm-pop'); if (el) el.remove(); dmPop_ = null; }
+function dmPopPaint_() {
+  const ta = document.querySelector('#dmEdit .dm-in');
+  if (!ta || !dmPop_) return;
+  let el = document.querySelector('#dmEdit .dm-pop');
+  if (!el) { el = document.createElement('div'); el.className = 'dm-pop'; el.addEventListener('mousedown', function (e) { e.preventDefault(); }); ta.insertAdjacentElement('afterend', el); }
+  el.innerHTML = dmPop_.items.length ? dmPop_.items.map(function (i, k) {
+    return '<button type="button" class="' + (k === dmPop_.sel ? 'on' : '') + '" style="--rc:' + escapeAttr(i.color) + '" data-k="' + k + '"><span class="dot"></span>' + escapeHtml(i.name) + '<small' + (i.warn ? ' class="warn"' : '') + '>' + escapeHtml(i.sub) + '</small></button>';
+  }).join('') : '<div class="none">Nenhum cargo ou pessoa com esse nome. (Pessoas só aparecem se tiverem o ID do Discord no perfil.)</div>';
+  const on = el.querySelector('button.on');
+  if (on) on.scrollIntoView({ block: 'nearest' });
+}
+// olha o que está antes do cursor: "@" (e o começo de um nome) abre a lista
+function dmPopCheck_() {
+  const ta = document.querySelector('#dmEdit .dm-in');
+  if (!ta || !dmPart_ || dmKind_(dmPart_) !== 'text' || ta.selectionStart !== ta.selectionEnd) { dmPopClose_(); return; }
+  const caret = ta.selectionStart, before = ta.value.slice(0, caret);
+  const m = /(^|\s)@([^\s@{}]*)$/.exec(before);
+  if (!m) { dmPopClose_(); return; }
+  dmPop_ = { start: caret - m[2].length - 1, items: dmPopItems_(dmDef_(dmSel_), m[2]), sel: 0 };
+  dmPopPaint_();
+}
+function dmPopPick_(k) {
+  const ta = document.querySelector('#dmEdit .dm-in');
+  if (!ta || !dmPop_ || !dmPop_.items[k]) return;
+  const tok = dmPop_.items[k].show + ' ', s = dmPop_.start, e = ta.selectionStart;
+  ta.value = ta.value.slice(0, s) + tok + ta.value.slice(e);
+  ta.focus(); ta.setSelectionRange(s + tok.length, s + tok.length);
+  dmPopClose_();
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+}
+function dmAt_() { // botão "@ Marcar": escreve o @ e abre a lista (útil no celular)
+  const ta = document.querySelector('#dmEdit .dm-in');
+  if (!ta || dmKind_(dmPart_) !== 'text') return;
+  const s = ta.selectionStart, e = ta.selectionEnd, pre = s > 0 && !/\s/.test(ta.value[s - 1]) ? ' @' : '@';
+  ta.value = ta.value.slice(0, s) + pre + ta.value.slice(e);
+  ta.focus(); ta.setSelectionRange(s + pre.length, s + pre.length);
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+}
 function dmIns_(name) {
   const el = document.querySelector('#dmEdit .dm-in');
   if (!el) return;
   const token = '{' + name + '}', s = el.selectionStart, e = el.selectionEnd;
-  if (el.value.length - (e - s) + token.length > el.maxLength) { toast('O texto já está no tamanho máximo.', true); return; }
+  if (el.maxLength > 0 && el.value.length - (e - s) + token.length > el.maxLength) { toast('O texto já está no tamanho máximo.', true); return; }
   el.value = el.value.slice(0, s) + token + el.value.slice(e);
   el.focus(); el.setSelectionRange(s + token.length, s + token.length);
   el.dispatchEvent(new Event('input', { bubbles: true }));
@@ -11983,6 +12084,11 @@ function dmIns_(name) {
     if (e.target.classList.contains('dm-part') && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); dmOpen_(e.target.dataset.k); return; }
     if (!e.target.classList.contains('dm-in')) return;
     const kind = dmKind_(dmPart_);
+    if (dmPop_) { // lista de @ aberta: as setas escolhem, Enter/Tab inserem, Esc fecha só a lista
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const n = dmPop_.items.length; if (n) { dmPop_.sel = (dmPop_.sel + (e.key === 'ArrowDown' ? 1 : n - 1)) % n; dmPopPaint_(); } return; }
+      if ((e.key === 'Enter' || e.key === 'Tab') && dmPop_.items.length) { e.preventDefault(); dmPopPick_(dmPop_.sel); return; }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dmPopClose_(); return; }
+    }
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); const k = dmPart_; dmClose_(); const p = box.querySelector('.dm-part[data-k="' + k + '"]'); if (p) p.focus(); }
     else if (e.key === 'Enter' && (kind === 'title' || kind === 'name')) { e.preventDefault(); e.target.blur(); }
   });
@@ -11990,9 +12096,22 @@ function dmIns_(name) {
     if (!e.target.classList.contains('dm-in') || !dmPart_) return;
     const kind = dmKind_(dmPart_);
     if (kind === 'title' || kind === 'name') { const clean = e.target.value.replace(/\n/g, ' '); if (clean !== e.target.value) e.target.value = clean; }
-    dmSet_(dmDraft_[dmSel_], dmPart_, e.target.value);
+    if (kind === 'text') {
+      const x0 = dmDraft_[dmSel_], conv = dmFromShown_(dmDef_(dmSel_), e.target.value, x0.text);
+      if (conv.length > DM_MAX_.text) { toast('O texto já está no tamanho máximo.', true); e.target.value = dmToShown_(dmDef_(dmSel_), x0.text); }
+      else x0.text = conv;
+    } else dmSet_(dmDraft_[dmSel_], dmPart_, e.target.value);
     dmAutoSize_(e.target);
     dmDirty_(); dmRenderList_(); dmRenderWho_();
+    dmPopCheck_();
+  });
+  box.addEventListener('click', function (e) {
+    const b = e.target.closest('.dm-pop button[data-k]');
+    if (b) { e.preventDefault(); dmPopPick_(Number(b.dataset.k)); return; }
+    if (e.target.classList && e.target.classList.contains('dm-in')) dmPopCheck_();
+  });
+  box.addEventListener('keyup', function (e) {
+    if (e.target.classList.contains('dm-in') && ['ArrowLeft', 'ArrowRight', 'Home', 'End'].indexOf(e.key) !== -1) dmPopCheck_();
   });
   // fecha a edição quando o foco sai dela (com um respiro, para o toque no outro lugar acontecer antes de a altura mudar)
   box.addEventListener('focusout', function (e) {
@@ -12084,22 +12203,14 @@ function dmRenderWho_() {
   const box = document.getElementById('dmWho');
   if (!box) return;
   const d = dmDef_(dmSel_), x = dmDraft_[dmSel_];
-  const roles = rolesList_();
-  const chip = function (on, color, label, attrs) {
-    return '<label class="role-chip' + (on ? ' on' : '') + '" style="--rc:' + escapeAttr(color) + '"><input type="checkbox"' + (on ? ' checked' : '') + ' ' + attrs + '><span class="role-dot"></span>' + escapeHtml(label) + '</label>';
-  };
-  const person = d.personLabel ? d.personLabel.replace(/^./, function (c) { return c.toUpperCase(); }) + ' envolvido' : '';
-  const any = (x.person && d.personLabel) || x.roles.length;
-  const noId = roles.filter(function (r) { return x.roles.indexOf(r.id) !== -1 && !r.discordId; });
-  let warn = '';
-  if (any && !x.text.trim()) warn = 'Ninguém é marcado: o texto fora do quadro está vazio.';
-  else if (any && !/\{mencoes\}/.test(x.text)) warn = 'Ninguém é marcado: o texto fora do quadro não tem as "Marcações".';
+  const toks = String(x.text || '').match(DM_TOK_RE_) || [];
+  const probs = [];
+  toks.forEach(function (t) { const i = dmTokenInfo_(d, t); if (i.bad && probs.indexOf('@' + i.name + ': ' + i.bad) === -1) probs.push('@' + i.name + ': ' + i.bad); });
   box.innerHTML = '<div class="art-sec-title">Quem é marcado</div>' +
-    '<div class="dm-roles">' + (person ? chip(x.person, '#6469e0', person, 'onchange="dmPerson_(this.checked)"') : '') +
-      roles.map(function (r) { return chip(x.roles.indexOf(r.id) !== -1, r.color, r.name, 'value="' + escapeAttr(r.id) + '" onchange="dmToggleRole_(this)"'); }).join('') + '</div>' +
-    (warn ? '<div class="dm-warn">⚠ ' + warn + '<button type="button" onclick="dmFixMentions_()">Corrigir</button></div>' : '') +
-    (noId.length ? '<div class="dm-warn">⚠ ' + escapeHtml(noId.map(function (r) { return r.name; }).join(', ')) + ': sem ID do cargo no Discord (preencha em "Cargos e permissões").</div>' : '') +
-    (x.person && d.personLabel ? '<div class="dm-note">' + person + ' só é marcado se tiver o ID do Discord no perfil.</div>' : '');
+    '<div class="dm-note">No <b>texto fora do quadro</b>, digite <b>@</b> (ou toque em "@ Marcar") e escolha um cargo ou uma pessoa, como no Discord. Cada marcação fica onde você a colocar, e dá para marcar quantas quiser. Só aparecem pessoas que têm o "ID do Discord" preenchido no perfil.' +
+      (d.personLabel ? ' "' + escapeHtml(d.personLabel.replace(/^o |^a /, '').replace(/^./, function (c) { return c.toUpperCase(); })) + ' envolvido" marca quem participa deste aviso.' : '') + '</div>' +
+    (!toks.length && String(x.text || '').trim() ? '<div class="dm-note">Este texto não marca ninguém.</div>' : '') +
+    (probs.length ? '<div class="dm-warn">⚠ ' + probs.map(escapeHtml).join('<br>⚠ ') + '</div>' : '');
 }
 function dmRenderEditor_() {
   closeCp_();
@@ -12139,18 +12250,6 @@ function dmColorDefault_() { closeCp_(); dmSetColor_(dmDefColor_(dmDef_(dmSel_))
 // ----- mudanças -----
 function dmChanged_() { dmDirty_(); dmRenderList_(); dmPaintCard_(); dmRenderWho_(); }
 function dmEnabled_(on) { dmDraft_[dmSel_].enabled = !!on; dmPart_ = ''; dmChanged_(); }
-function dmPerson_(on) { dmDraft_[dmSel_].person = !!on; dmChanged_(); }
-function dmToggleRole_(inp) {
-  const x = dmDraft_[dmSel_], i = x.roles.indexOf(inp.value);
-  if (inp.checked && i === -1) x.roles.push(inp.value);
-  if (!inp.checked && i !== -1) x.roles.splice(i, 1);
-  dmChanged_();
-}
-function dmFixMentions_() {
-  const x = dmDraft_[dmSel_];
-  x.text = x.text.trim() ? '{mencoes} ' + x.text : '{mencoes}';
-  dmPart_ = ''; dmChanged_();
-}
 function dmFieldAdd_() {
   const x = dmDraft_[dmSel_];
   x.fields.push({ name: '', value: '', inline: false });
@@ -12170,7 +12269,7 @@ function dmFieldMove_(i, step) {
 function dmTest_(btn) {
   const x = dmDraft_[dmSel_];
   if (!x) return;
-  const draft = { title: x.title, description: x.description, text: x.text, fields: x.fields, roles: x.roles.slice(), person: !!x.person };
+  const draft = { title: x.title, description: x.description, text: x.text, fields: x.fields, color: x.color };
   callServerQueued('Enviando mensagem de teste...', 'testDiscordMessage', [session.token, dmSel_, draft], function () {
     toast('Mensagem de teste enviada para o canal #admin.');
   }, function (err) { toast(errMsg(err), true); }, btn);
@@ -12194,8 +12293,6 @@ function dmSave_(btn) {
     if (x.description !== d.description) o.description = x.description;
     if (x.text !== d.text) o.text = x.text;
     if (JSON.stringify(x.fields) !== JSON.stringify(d.fields || [])) o.fields = x.fields;
-    if (dmRolesDiffer_(d, x)) o.roles = x.roles.slice();
-    if (x.person !== !!d.person) o.person = x.person;
     if (x.color !== dmDefColor_(d)) o.color = x.color;
     if (Object.keys(o).length) config[d.key] = o;
   });
