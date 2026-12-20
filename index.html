@@ -7857,10 +7857,10 @@ document.addEventListener('scroll', function () {
   }
   function plStopMse_() { if (pl && pl.mse) { try { pl.mse.stop(); } catch (e) { /* ok */ } pl.mse = null; } }
 
-  // Baixa o arquivo inteiro de uma vez: em pedaços de 4 MB, 4 ao mesmo tempo (a leitura contínua é bem mais rápida do que o <video> pedindo
+  // Baixa o arquivo inteiro de uma vez: em pedaços de 12 MB, 3 ao mesmo tempo (o Drive atende um pedido por vez, com ~1 s de espera fixa cada: pedaços grandes rendem mais) (a leitura contínua é bem mais rápida do que o <video> pedindo
   // aos poucos). Se o servidor não aceitar pedaços, lê tudo numa conexão só. onProgress(0..1); alive() = ainda vale a pena continuar.
   async function plFetchAll_(url, token, size, onProgress, alive) {
-    const CH = 4 * 1048576, WORKERS = 6, auth = { Authorization: 'Bearer ' + token };
+    const CH = 12 * 1048576, WORKERS = 3, auth = { Authorization: 'Bearer ' + token };
     const single = async function () {
       const resp = await fetch(url, { headers: auth });
       if (!resp.ok) throw new Error('HTTP ' + resp.status);
@@ -8261,6 +8261,26 @@ document.addEventListener('scroll', function () {
       } else if (!(r.status === 200 && start === 0 && fsize && end === fsize - 1)) { try { r.body.cancel(); } catch (e) { /* ok */ } throw new Error('HTTP ' + r.status + ' (sem suporte a Range)'); }
       return new Uint8Array(await r.arrayBuffer());
     };
+    // Janelas grandes: o Drive atende os pedidos do MESMO arquivo um de cada vez e cada um custa ~1 s de espera fixa (medido: 1 MB e 8 MB levam quase o mesmo tempo),
+    // então um pedido por fragmento de 2 s (vídeo e áudio separados) não acompanhava o vídeo. Lê blocos grandes de uma vez e serve os fragmentos a partir deles.
+    const WIN = window.__plWin || 8 * 1048576;
+    const wins = new Map();
+    const winGet = function (i) {
+      let p = wins.get(i);
+      if (!p) { p = rd(i * WIN, WIN); p.catch(function () { if (wins.get(i) === p) wins.delete(i); }); wins.set(i, p); }
+      return p;
+    };
+    const rdWin = async function (start, len) {
+      const i0 = Math.floor(start / WIN), i1 = Math.floor((start + len - 1) / WIN);
+      wins.forEach(function (_, i) { if (i < i0 - 1) wins.delete(i); });
+      const got = [];
+      for (let i = i0; i <= i1; i++) got.push(await winGet(i));
+      if (fsize && (i1 + 1) * WIN < fsize) winGet(i1 + 1); // já vai buscando o bloco seguinte
+      if (got.length === 1) return got[0].subarray(start - i0 * WIN, start - i0 * WIN + len);
+      const out = new Uint8Array(len); let q = 0;
+      for (let k = 0; k < got.length; k++) { const from = Math.max(start, (i0 + k) * WIN), to = Math.min(start + len, (i0 + k + 1) * WIN); out.set(got[k].subarray(from - (i0 + k) * WIN, to - (i0 + k) * WIN), q); q += to - from; }
+      return out;
+    };
     const DV = function (b) { return new DataView(b.buffer, b.byteOffset, b.byteLength); };
     const cc = function (b, p) { return String.fromCharCode(b[p], b[p + 1], b[p + 2], b[p + 3]); };
     const hex2 = function (n) { return ('0' + n.toString(16)).slice(-2); };
@@ -8469,7 +8489,7 @@ document.addEventListener('scroll', function () {
       let a = Infinity, b = 0;
       for (let i = i0; i < i1; i++) { if (t.off[i] < a) a = t.off[i]; if (t.off[i] + t.size[i] > b) b = t.off[i] + t.size[i]; }
       if (b - a > 48e6) throw new Error('trecho grande demais');
-      const data = await rd(a, b - a);
+      const data = await rdWin(a, b - a);
       return fragmentBytes(t, i0, i1, data, a, isVideo);
     };
 

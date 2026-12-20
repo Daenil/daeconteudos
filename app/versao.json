@@ -1,8 +1,8 @@
 ﻿{
-    "version":  "1.8.21",
-    "build":  46,
+    "version":  "1.8.22",
+    "build":  47,
     "apk":  "DaeCortes.apk",
     "minBuild":  32,
-    "notes":  "Corrige transicoes e efeitos no video exportado (deslizar e outras nao apareciam; cantos, mascara e bordas tambem), e baixa sozinho as midias do Drive ao abrir o projeto.",
+    "notes":  "Corrige textos animados saindo com fundo preto na exportacao; transicoes e efeitos corrigidos; baixa sozinho as midias do Drive.",
     "apiUrl":  "https://script.google.com/macros/s/AKfycbwNpS8_6P1IJDoRVyBlm7KwTordVNp-mlETTabEcJAFkTBNeSSG6oFUmgkf-xtN3gfi/exec"
 }
